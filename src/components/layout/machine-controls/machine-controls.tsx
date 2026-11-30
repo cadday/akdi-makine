@@ -388,11 +388,11 @@ export default function MachineControls() {
               ))}
           </Box>
           <Box className='flex bg-grey-25 flex-row items-center  rounded-lg px-4 ms-2'>
-            <Box className='w-28 flex flex-row items-center gap-2 px-1'>
+            <Box className='min-w-32 flex flex-row items-center gap-2 px-1'>
               <Weight />
               {loadFormatter.format(displayedPlcValues ? displayedPlcValues.load / PLC_LOAD_SCALE_DIVISOR : 0)} N
             </Box>
-            <Box className='min-w-36 flex flex-row items-center gap-2 px-1'>
+            <Box className='min-w-32 flex flex-row items-center gap-2 px-1'>
               <Ruler />
               {distanceFormatter.format(displayedPlcValues ? displayedPlcValues.distance / PLC_DISTANCE_SCALE_DIVISOR : 0)} mm
             </Box>
