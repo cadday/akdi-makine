@@ -2,10 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Box, Button, Card, CardContent, Grid, Typography } from "@mui/material";
 import * as echarts from "echarts";
 import type { EChartsOption } from "echarts";
-import { Pause, Play, RotateCcw, WeightTilde } from "lucide-react";
+import { Apple, Pause, Play, RotateCcw, WeightTilde } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TestRecord } from "@/context/db-context";
-import { WeightUp } from "@/icons/custom-lucide-icons/weight-up";
 
 interface TestVideoShortProps {
   test: TestRecord;
@@ -120,8 +119,8 @@ export default function TestVideoShort({ test }: TestVideoShortProps) {
           type: "line",
           data: chartData,
           showSymbol: false,
-          lineStyle: { color: "#0096db", width: 3 },
-          itemStyle: { color: "#0096db" },
+          lineStyle: { color: "#fff", width: 3 },
+          itemStyle: { color: "#fff" },
         },
       ],
     };
@@ -185,32 +184,42 @@ export default function TestVideoShort({ test }: TestVideoShortProps) {
         )}
       </Box>
       <Card className='rounded-none'>
-        <CardContent className='flex flex-col gap-4 pb-7 pt-4'>
-          {hasPlayableData ? (
-            <Box className="p-3">
-              <Box className='relative h-64 w-full'>
-                <Box ref={chartElementRef} role='img' aria-label={t("video-sim-chart")} className='absolute inset-0 ' />
-                <Box aria-hidden='true' className='pointer-events-none absolute inset-0 rounded-xl border border-grey-100' />
-              </Box>
-            </Box>
-          ) : (
-            <Box className='flex h-64 items-center justify-center'>
-              <Typography color='textSecondary'>{t("video-sim-no-data")}</Typography>
-            </Box>
-          )}
-
-          <Grid container spacing={2} className='mx-2.5'>
-            <Grid size={{ xs: 12, sm: 6 }}>
-              <Box className='flex flex-col p-6 bg-grey-100 rounded-xl items-center justify-center gap-2'>
-                <Box className='flex flex-none items-center justify-center  text-primary'>
-                  <WeightTilde width={42} height={42} strokeWidth={2.75} />
+        <CardContent className='flex flex-row gap-4 pb-7 pt-4 mx-3'>
+          <Grid container spacing={2} className='w-120'>
+            <Grid size={{ xs: 12, sm: 12 }}>
+              {/* <Box className='flex flex-col p-6 bg-grey-100 rounded-xl justify-start gap-0 outline-success outline-2 -outline-offset-2'> */}
+              {/* <Box className='flex flex-col p-6 bg-grey-100 rounded-xl justify-start gap-0 outline-error outline-2 -outline-offset-2'> */}
+              <Box className='flex flex-col p-6 bg-grey-100 rounded-xl justify-start gap-0'>
+                <Box className='flex flex-row gap-4 items-center justify-start'>
+                  <Box className='flex flex-none items-center justify-center'>
+                    {/* <Circle width={42} height={42} strokeWidth={2.75} /> */}
+                    {/* <XCircle width={42} height={42} strokeWidth={2.75} className='text-error' /> */}
+                    <Apple width={42} height={42} strokeWidth={2.75} className='text-success' />
+                  </Box>
+                  <Typography variant='h2' component='p' className='mb-0 font-extrabold'>
+                    {/* {`${currentLoad.toFixed(1)} N`} */}
+                    Apple
+                  </Typography>
                 </Box>
-                <Typography variant='h2' component='p' className='mb-0 font-extrabold text-primary'>
-                  {`${currentLoad.toFixed(1)} N`}
-                </Typography>
+                <Box className='flex flex-row gap-4 items-center justify-start -mb-2'>
+                  <Box className='flex flex-none items-center justify-center opacity-0'>
+                    <WeightTilde width={42} height={42} strokeWidth={2.75} />
+                  </Box>
+                  <Typography variant='h2' component='p' className='mb-0 font-semibold '>
+                    {`${currentLoad.toFixed(1)} N`} 
+                  </Typography>
+                </Box>
+                <Box className='flex flex-row gap-4 items-center justify-start'>
+                  <Box className='flex flex-none items-center justify-center opacity-0'>
+                    <WeightTilde width={42} height={42} strokeWidth={2.75} />
+                  </Box>
+                  <Typography variant='h2' component='p' className='mb-0 font-semibold '>
+                    {`${peakLoad.toFixed(1)} N`} (max)
+                  </Typography>
+                </Box>
               </Box>
             </Grid>
-            <Grid size={{ xs: 12, sm: 6 }}>
+            {/* <Grid size={{ xs: 12, sm: 12 }}>
               <Box className='flex flex-col p-6 bg-grey-100 rounded-xl items-center justify-center gap-2'>
                 <Box className='flex flex-none items-center justify-center '>
                   <WeightUp width={42} height={42} strokeWidth={2.5} />
@@ -219,8 +228,20 @@ export default function TestVideoShort({ test }: TestVideoShortProps) {
                   {`${peakLoad.toFixed(1)} N`}
                 </Typography>
               </Box>
-            </Grid>
+            </Grid> */}
           </Grid>
+          {hasPlayableData ? (
+            <Box className='w-full'>
+              <Box className='relative h-41.5 w-full'>
+                <Box ref={chartElementRef} role='img' aria-label={t("video-sim-chart")} className='absolute inset-0 ' />
+                <Box aria-hidden='true' className='pointer-events-none absolute inset-0 rounded-xl border border-grey-100' />
+              </Box>
+            </Box>
+          ) : (
+            <Box className='flex h-41.5 items-center justify-center'>
+              <Typography color='textSecondary'>{t("video-sim-no-data")}</Typography>
+            </Box>
+          )}
         </CardContent>
       </Card>
     </Grid>
