@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Box, Button, Card, CardContent, Grid, Typography } from "@mui/material";
+import { Box, Button, Card, CardContent, FormControl, FormLabel, Grid, Input, InputAdornment, Typography } from "@mui/material";
 import * as echarts from "echarts";
 import type { EChartsOption } from "echarts";
-import { Apple, Pause, Play, RotateCcw, WeightTilde } from "lucide-react";
+import { Icon, Pause, Play, RotateCcw, WeightTilde } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { TestRecord } from "@/context/db-context";
-
+import { pear } from '@lucide/lab';
 interface TestVideoShortProps {
   test: TestRecord;
 }
@@ -25,6 +25,27 @@ function getGridAxisRange(values: number[]) {
   return { min, max, interval: (max - min) / 4 };
 }
 
+function getPlaybackCutoff(samples: Array<{ displacement: number; load: number }>, limit: number | null) {
+  if (limit === null || samples.length < 2) return { samples, position: Math.max(0, samples.length - 1) };
+
+  const crossingIndex = samples.findIndex(({ displacement }) => displacement >= limit);
+  if (crossingIndex < 0) return { samples, position: samples.length - 1 };
+  if (crossingIndex === 0) return { samples: samples.slice(0, 1), position: 0 };
+
+  const previous = samples[crossingIndex - 1];
+  const crossing = samples[crossingIndex];
+  if (crossing.displacement === limit) return { samples: samples.slice(0, crossingIndex + 1), position: crossingIndex };
+
+  const fraction = (limit - previous.displacement) / (crossing.displacement - previous.displacement);
+  return {
+    samples: [
+      ...samples.slice(0, crossingIndex),
+      { displacement: limit, load: previous.load + (crossing.load - previous.load) * fraction },
+    ],
+    position: crossingIndex - 1 + fraction,
+  };
+}
+
 export default function TestVideoShort({ test }: TestVideoShortProps) {
   const { t } = useTranslation();
   const chartElementRef = useRef<HTMLDivElement | null>(null);
@@ -34,6 +55,7 @@ export default function TestVideoShort({ test }: TestVideoShortProps) {
   const playbackStartedAtRef = useRef(0);
   const [status, setStatus] = useState<PlaybackStatus>("idle");
   const [elapsedMs, setElapsedMs] = useState(0);
+  const [displacementLimit, setDisplacementLimit] = useState("");
 
   const samples = useMemo(
     () => (test.results?.loadDisplacementData ?? []).filter(({ displacement, load }) => Number.isFinite(displacement) && Number.isFinite(load)),
@@ -42,14 +64,29 @@ export default function TestVideoShort({ test }: TestVideoShortProps) {
   const recordedDurationMs = (test.results?.testDuration ?? 0) * 1000;
   const durationMs = Number.isFinite(recordedDurationMs) && recordedDurationMs > 0 ? recordedDurationMs : 0;
   const hasPlayableData = samples.length > 0 && durationMs > 0;
-  const visibleCount = hasPlayableData ? Math.min(samples.length, Math.floor((elapsedMs / durationMs) * samples.length) + 1) : 0;
-  const visibleSamples = useMemo(() => samples.slice(0, visibleCount), [samples, visibleCount]);
+  const parsedDisplacementLimit = displacementLimit.trim() === "" ? null : Number(displacementLimit);
+  const hasValidDisplacementLimit = parsedDisplacementLimit === null || (Number.isFinite(parsedDisplacementLimit) && parsedDisplacementLimit >= 0);
+  const cutoff = useMemo(
+    () => getPlaybackCutoff(samples, hasValidDisplacementLimit ? parsedDisplacementLimit : null),
+    [hasValidDisplacementLimit, parsedDisplacementLimit, samples],
+  );
+  const playbackDurationMs =
+    hasPlayableData
+      ? durationMs * (samples.length > 1 ? Math.max(cutoff.position, 1) / (samples.length - 1) : 1)
+      : 0;
+  const visibleCount =
+    hasPlayableData && status !== "idle"
+      ? elapsedMs >= playbackDurationMs
+        ? cutoff.samples.length
+        : Math.min(cutoff.samples.length, Math.floor((elapsedMs / playbackDurationMs) * cutoff.position) + 1)
+      : 0;
+  const visibleSamples = useMemo(() => cutoff.samples.slice(0, visibleCount), [cutoff.samples, visibleCount]);
   const hasStarted = status !== "idle";
   const currentLoad = hasStarted && visibleSamples.length ? visibleSamples[visibleSamples.length - 1].load : 0;
   const peakLoad = hasStarted && visibleSamples.length ? Math.max(...visibleSamples.map(({ load }) => load)) : 0;
   const chartData = useMemo(() => (hasStarted ? visibleSamples.map(({ displacement, load }) => [displacement, load]) : []), [hasStarted, visibleSamples]);
-  const xAxisRange = useMemo(() => getGridAxisRange(samples.map(({ displacement }) => displacement)), [samples]);
-  const yAxisRange = useMemo(() => getGridAxisRange(samples.map(({ load }) => load)), [samples]);
+  const xAxisRange = useMemo(() => getGridAxisRange(cutoff.samples.map(({ displacement }) => displacement)), [cutoff.samples]);
+  const yAxisRange = useMemo(() => getGridAxisRange(cutoff.samples.map(({ load }) => load)), [cutoff.samples]);
 
   useEffect(() => {
     elapsedRef.current = elapsedMs;
@@ -60,6 +97,7 @@ export default function TestVideoShort({ test }: TestVideoShortProps) {
     elapsedBeforePlayRef.current = 0;
     setElapsedMs(0);
     setStatus("idle");
+    setDisplacementLimit("");
   }, [test.id]);
 
   useEffect(() => {
@@ -132,16 +170,16 @@ export default function TestVideoShort({ test }: TestVideoShortProps) {
     if (status !== "playing" || !hasPlayableData) return;
 
     const updateElapsed = () => {
-      const nextElapsed = Math.min(durationMs, elapsedBeforePlayRef.current + performance.now() - playbackStartedAtRef.current);
+      const nextElapsed = Math.min(playbackDurationMs, elapsedBeforePlayRef.current + performance.now() - playbackStartedAtRef.current);
       elapsedRef.current = nextElapsed;
       setElapsedMs(nextElapsed);
-      if (nextElapsed >= durationMs) setStatus("completed");
+      if (nextElapsed >= playbackDurationMs) setStatus("completed");
     };
 
     const intervalId = window.setInterval(updateElapsed, 50);
     updateElapsed();
     return () => window.clearInterval(intervalId);
-  }, [durationMs, hasPlayableData, status]);
+  }, [hasPlayableData, playbackDurationMs, status]);
 
   const startPlayback = () => {
     if (!hasPlayableData) return;
@@ -156,8 +194,16 @@ export default function TestVideoShort({ test }: TestVideoShortProps) {
     setStatus("playing");
   };
 
+  const updateDisplacementLimit = (value: string) => {
+    setDisplacementLimit(value);
+    elapsedRef.current = 0;
+    elapsedBeforePlayRef.current = 0;
+    setElapsedMs(0);
+    setStatus("idle");
+  };
+
   const pausePlayback = () => {
-    const pausedAt = Math.min(durationMs, elapsedBeforePlayRef.current + performance.now() - playbackStartedAtRef.current);
+    const pausedAt = Math.min(playbackDurationMs, elapsedBeforePlayRef.current + performance.now() - playbackStartedAtRef.current);
     elapsedRef.current = pausedAt;
     elapsedBeforePlayRef.current = pausedAt;
     setElapsedMs(pausedAt);
@@ -166,7 +212,22 @@ export default function TestVideoShort({ test }: TestVideoShortProps) {
 
   return (
     <Grid size={12} className='flex flex-col gap-3 mx-4'>
-      <Box className='flex justify-end'>
+      <Box className='flex flex-wrap items-end justify-end gap-3'>
+        <FormControl size='small' variant='standard' className='outlined w-56'>
+          <FormLabel component='label' htmlFor='video-sim-max-displacement'>
+            {t("video-sim-max-displacement")}
+          </FormLabel>
+          <Input
+            id='video-sim-max-displacement'
+            type='number'
+            inputProps={{ min: 0, step: "any" }}
+            value={displacementLimit}
+            onChange={(event) => updateDisplacementLimit(event.target.value)}
+            disabled={!hasPlayableData || status === "playing"}
+            endAdornment={<InputAdornment position='end'>mm</InputAdornment>}
+            aria-invalid={!hasValidDisplacementLimit}
+          />
+        </FormControl>
         {status === "playing" ? (
           <Button color='grey' variant='surface' startIcon={<Pause size={16} />} onClick={pausePlayback}>
             {t("video-sim-pause")}
@@ -177,7 +238,7 @@ export default function TestVideoShort({ test }: TestVideoShortProps) {
             variant='surface'
             startIcon={status === "completed" ? <RotateCcw size={16} /> : <Play size={16} />}
             onClick={startPlayback}
-            disabled={!hasPlayableData}
+            disabled={!hasPlayableData || !hasValidDisplacementLimit}
           >
             {status === "completed" ? t("video-sim-replay") : status === "paused" ? t("video-sim-resume") : t("video-sim-start")}
           </Button>
@@ -188,17 +249,19 @@ export default function TestVideoShort({ test }: TestVideoShortProps) {
           <Grid container spacing={2} className='w-120'>
             <Grid size={{ xs: 12, sm: 12 }}>
               {/* <Box className='flex flex-col p-6 bg-grey-100 rounded-xl justify-start gap-0 outline-success outline-2 -outline-offset-2'> */}
-              {/* <Box className='flex flex-col p-6 bg-grey-100 rounded-xl justify-start gap-0 outline-error outline-2 -outline-offset-2'> */}
-              <Box className='flex flex-col p-6 bg-grey-100 rounded-xl justify-start gap-0'>
+              <Box className='flex flex-col p-6 bg-grey-100 rounded-xl justify-start gap-0 outline-warning outline-2 -outline-offset-2'>
+              {/* <Box className='flex flex-col p-6 bg-grey-100 rounded-xl justify-start gap-0'> */}
                 <Box className='flex flex-row gap-4 items-center justify-start'>
                   <Box className='flex flex-none items-center justify-center'>
                     {/* <Circle width={42} height={42} strokeWidth={2.75} /> */}
                     {/* <XCircle width={42} height={42} strokeWidth={2.75} className='text-error' /> */}
-                    <Apple width={42} height={42} strokeWidth={2.75} className='text-success' />
+                    {/* <Apple width={42} height={42} strokeWidth={2.75} className='text-success' /> */}
+                    <Icon iconNode={pear} width={42} height={42} strokeWidth={2.75} className='text-warning'/>
                   </Box>
-                  <Typography variant='h2' component='p' className='mb-0 font-extrabold'>
+                  <Typography variant='h2' component='p' className='mb-0 font-extrabold text-warning'>
+                  {/* <Typography variant='h2' component='p' className='mb-0 font-extrabold text-warning'> */}
                     {/* {`${currentLoad.toFixed(1)} N`} */}
-                    Apple
+                    Pear
                   </Typography>
                 </Box>
                 <Box className='flex flex-row gap-4 items-center justify-start -mb-2'>
@@ -213,7 +276,7 @@ export default function TestVideoShort({ test }: TestVideoShortProps) {
                   <Box className='flex flex-none items-center justify-center opacity-0'>
                     <WeightTilde width={42} height={42} strokeWidth={2.75} />
                   </Box>
-                  <Typography variant='h2' component='p' className='mb-0 font-semibold '>
+                  <Typography variant='h2' component='p' className='mb-0 font-semibold text-warning'>
                     {`${peakLoad.toFixed(1)} N`} (max)
                   </Typography>
                 </Box>

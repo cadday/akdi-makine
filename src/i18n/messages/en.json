@@ -351,6 +351,7 @@
   "view-axis-displacement": "Displacement",
   "view-axis-load": "Load",
   "video-sim-title": "Test Playback",
+  "video-sim-max-displacement": "Maximum Displacement",
   "video-sim-start": "Start Simulation",
   "video-sim-pause": "Pause",
   "video-sim-resume": "Resume",
