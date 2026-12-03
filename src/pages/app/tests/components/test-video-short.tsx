@@ -216,7 +216,7 @@ export default function TestVideoShort({ test }: TestVideoShortProps) {
                   <WeightUp width={42} height={42} strokeWidth={2.5} />
                 </Box>
                 <Typography variant='h2' component='p' className='mb-0 font-bold'>
-                  {`${peakLoad.toFixed(1)} N`}
+                  {`${peakLoad.toFixed(1)} N (max)`}
                 </Typography>
               </Box>
             </Grid>
