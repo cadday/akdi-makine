@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useLocation } from "react-router";
 import { useDb } from "@/context/db-context";
 
 export interface PlcInterlockStatus {
@@ -21,6 +22,8 @@ const PlcContext = createContext<PlcContextType | undefined>(undefined);
 
 export const PlcProvider = ({ children }: { children: ReactNode }) => {
   const { getConnectedMachine, setConnectedMachine } = useDb();
+  const { pathname } = useLocation();
+  const isPrintRoute = pathname.startsWith("/print/");
   const [connectionStatus, setConnectionStatus] = useState<PlcConnectionStatus>({ state: "disconnected", ipAddress: null });
   const [storedInterlockStatus, setStoredInterlockStatus] = useState<StoredPlcInterlockStatus | null>(null);
 
@@ -51,6 +54,7 @@ export const PlcProvider = ({ children }: { children: ReactNode }) => {
   }, [connectionStatus.state]);
 
   useEffect(() => {
+    if (isPrintRoute) return;
     let cancelled = false;
     const updateStatus = async (status: PlcConnectionStatus) => {
       if (cancelled) return;
@@ -120,7 +124,7 @@ export const PlcProvider = ({ children }: { children: ReactNode }) => {
       cancelled = true;
       unsubscribe();
     };
-  }, [getConnectedMachine, setConnectedMachine]);
+  }, [getConnectedMachine, isPrintRoute, setConnectedMachine]);
 
   const contextValue = useMemo(
     () => ({ connectionStatus, interlockStatus, updateInterlockStatus }),

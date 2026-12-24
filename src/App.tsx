@@ -1,6 +1,6 @@
 import { Suspense, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { HashRouter } from "react-router";
+import { HashRouter, useLocation } from "react-router";
 
 import { Box, StyledEngineProvider } from "@mui/material";
 import BackgroundWrapper from "@/components/layout/containers/background-wrapper";
@@ -15,11 +15,13 @@ import ThemeProvider from "@/theme/theme-provider";
 import { PlcProvider } from "./context/plc-context";
 import { LucideProvider } from "lucide-react";
 
-const App = () => {
+function AppUpdaterMessages() {
   const { i18n, t } = useTranslation();
-  const direction = i18n.language === "ar" ? "rtl" : "ltr";
+  const { pathname } = useLocation();
+  const isPrintRoute = pathname.startsWith("/print/");
 
   useEffect(() => {
+    if (isPrintRoute) return;
     const locale: AppLocale = i18n.language.startsWith("tr") ? "tr" : "en";
     void window.electronAPI.setUpdaterMessages({
       locale,
@@ -28,10 +30,18 @@ const App = () => {
       restartButton: t("update-restart-now"),
       laterButton: t("update-later"),
     });
-  }, [i18n.language, t]);
+  }, [i18n.language, isPrintRoute, t]);
+
+  return null;
+}
+
+const App = () => {
+  const { i18n } = useTranslation();
+  const direction = i18n.language === "ar" ? "rtl" : "ltr";
 
   return (
     <HashRouter>
+      <AppUpdaterMessages />
       <StyledEngineProvider enableCssLayer>
         <Box lang={i18n.language} dir={direction} className='font-mulish font-nunito relative antialiased min-h-dvh'>
           <LucideProvider size={20} strokeWidth={1.25} nonScalingStroke>
