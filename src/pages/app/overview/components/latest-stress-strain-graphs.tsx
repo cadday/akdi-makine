@@ -320,8 +320,8 @@ export default function LatestStressStrainGraphs({
 
   return (
     <Grid size={12} className="group/grid">
-      <Box className="relative mb-3 flex flex-wrap items-center justify-between gap-2">
-        <Typography variant="h6" component="h6">
+      <Box className="relative flex flex-wrap items-center justify-between gap-2">
+        <Typography variant="h6" component="h6" className="mb-3">
           {graphType === 'stress-strain'
             ? t('overview-latest-stress-strain-graphs')
             : t('overview-latest-load-displacement-graphs')}
