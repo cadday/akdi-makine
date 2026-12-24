@@ -267,7 +267,7 @@ export default function Page({ printMode = false }: { printMode?: boolean }) {
                 {!loadError && test && (
                   <Grid size={12} container rowSpacing={5} columnSpacing={7} className={cn("w-full")}>
                     <Grid container rowSpacing={5} columnSpacing={7} size={{ lg: 8, xs: 12 }} className={cn(isTestRunning && "relative z-5001")}>
-                      <TestResultsMachine test={test} />
+                      <TestResultsMachine test={test} printMode={printMode} />
 
                       <Grid size={12}>
                         <Typography variant='h6' component='h6' className='mb-3'>

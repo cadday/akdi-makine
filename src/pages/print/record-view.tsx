@@ -42,6 +42,8 @@ export default function PrintRecordView() {
         .print-view .MuiDataGrid-footerContainer { display: none !important; }
         .print-view .MuiDataGrid-main,
         .print-view .MuiDataGrid-virtualScroller { overflow: visible !important; }
+        .print-view .title-wrapper { break-after: avoid-page; page-break-after: avoid; }
+        .print-view .MuiTypography-h6 { break-after: avoid-page; page-break-after: avoid; }
         .print-view .MuiCard-root { break-inside: avoid; }
         @media print { .print-view { min-height: 0; } }
       `}</style>
