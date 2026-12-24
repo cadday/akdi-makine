@@ -320,7 +320,7 @@ export default function LatestStressStrainGraphs({
 
   return (
     <Grid size={12} className="group/grid">
-      <Box className="mb-3 flex flex-wrap items-center justify-between gap-2 relative">
+      <Box className="relative mb-3 flex flex-wrap items-center justify-between gap-2">
         <Typography variant="h6" component="h6">
           {graphType === 'stress-strain'
             ? t('overview-latest-stress-strain-graphs')
@@ -331,20 +331,22 @@ export default function LatestStressStrainGraphs({
           variant="standard"
           className={cn(
             'group-hover/grid:opacity-100',
-            'transition-all opacity-0 outlined absolute inset-e-0 mt-4 [&_.MuiInputBase-root.MuiInput-root.MuiInputBase-sizeSmall.outlined]:py-0.25! [&_.MuiInput-root]:rounded-xs!',
+            'relative mt-0! mb-0 opacity-0 transition-opacity [&_.MuiSelect-icon]:right-2! [&_.MuiInputBase-root]:rounded-xs! [&_.MuiInputBase-root]:bg-transparent! [&_.MuiInputBase-root]:px-0! [&_.MuiInputBase-root]:py-0! [&_.MuiInputBase-root:hover]:bg-transparent! [&_.MuiInput-root:before]:border-b-0! [&_.MuiInput-root:after]:border-b-0!',
             isGraphTypeMenuOpen && 'opacity-100',
           )}
         >
           <Select
             variant="standard"
             size="small"
-            className="outlined"
             value={graphType}
             onChange={(event) => onGraphTypeChange(event.target.value as TestGraphType)}
             onOpen={() => setIsGraphTypeMenuOpen(true)}
             onClose={() => setIsGraphTypeMenuOpen(false)}
             inputProps={{ 'aria-label': t('overview-graph-type') }}
-            SelectDisplayProps={{ style: { paddingRight: 20 } }}
+            SelectDisplayProps={{
+              className: 'rounded-xs px-3.5! pe-8! py-1! text-sm! font-medium! leading-4 transition-colors hover:bg-grey-75 focus:bg-grey-75',
+              style: { paddingRight: 20 },
+            }}
             IconComponent={ChevronDown}
           >
             <MenuItem value="stress-strain">{t('overview-stress-strain')}</MenuItem>
